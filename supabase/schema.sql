@@ -63,6 +63,9 @@ begin
     raise exception 'Not signed in';
   end if;
 
+  -- Prevent race condition: two concurrent inserts could both see 4 existing rows and allow a 5th and 6th row to be inserted.
+  perform pg_advisory_xact_lock(hashtext(new.user_id::text));
+  
   select count(*)
   into existing_count
   from public.drawings
