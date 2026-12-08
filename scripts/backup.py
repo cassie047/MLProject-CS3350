@@ -25,7 +25,7 @@ import sys
 import urllib.error
 import urllib.request
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -50,14 +50,14 @@ def auth_headers(key):
     return headers
 
 
-def http(url, key, json_body=None):
+def http(url, key, json_body=None, method=None):
     headers = auth_headers(key)
     data = None
     if json_body is not None:
         data = json.dumps(json_body).encode()
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, data=data, headers=headers,
-                                 method="POST" if data is not None else "GET")
+    method = method or ("POST" if data is not None else "GET")
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             return resp.read()
@@ -84,8 +84,8 @@ def fetch_rows(key):
 
 
 def list_bucket(key):
-    """Return the set of 'class_label/file.png' paths stored in the bucket."""
-    paths = set()
+    """Return {'class_label/file.png': created_at} for every file in the bucket."""
+    paths = {}
     for cls in CLASSES:
         offset = 0
         while True:
@@ -96,7 +96,7 @@ def list_bucket(key):
             ))
             for item in items:
                 if item.get("id"):  # sub-folders have no id
-                    paths.add(f"{cls}/{item['name']}")
+                    paths[f"{cls}/{item['name']}"] = item.get("created_at") or ""
             if len(items) < PAGE_SIZE:
                 break
             offset += PAGE_SIZE
@@ -180,9 +180,68 @@ def print_summary(rows, new_images, missing, orphans, out):
             print(f"    {p}")
 
 
+# ---------------------------------------------------------------------
+# Orphan cleanup (only with --delete-orphans)
+# ---------------------------------------------------------------------
+ORPHAN_MIN_AGE = timedelta(minutes=15)  # younger files may be uploads in progress
+
+
+def is_old_enough(created_at):
+    if not created_at:
+        return False
+    # e.g. "2026-12-07T23:10:11.123Z"; Python 3.9 can't parse the "Z" or
+    # every fraction length, so keep just the seconds part.
+    uploaded = datetime.strptime(created_at[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc) - uploaded > ORPHAN_MIN_AGE
+
+
+def delete_orphans(orphans, bucket, rows, key, out):
+    """Delete bucket files with no row, and move local backup PNGs with no
+    row into out/trash/<UTC time>/ (so a mistaken SQL delete can still be
+    recovered from the backup). Asks for confirmation first."""
+    remote = sorted(p for p in orphans if is_old_enough(bucket[p]))
+    skipped = len(orphans) - len(remote)
+    row_paths = {r["image_path"] for r in rows}
+    sketches_dir = out / "sketches"
+    local = sorted(p for p in sketches_dir.glob("*/*.png")
+                   if p.relative_to(sketches_dir).as_posix() not in row_paths)
+
+    if not remote and not local:
+        print("\nNo orphans to delete.")
+        return
+    trash_dir = out / "trash" / datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%SZ")
+    print("\nAbout to:")
+    print(f"  PERMANENTLY delete {len(remote)} orphan PNGs from the Supabase bucket")
+    print(f"  move {len(local)} local PNGs that no longer have a row to {trash_dir}")
+    if skipped:
+        print(f"  (skipping {skipped} bucket files younger than 15 minutes)")
+    for p in remote[:20]:
+        print(f"    bucket: {p}")
+    for p in local[:20]:
+        print(f"    local:  {p}")
+    if input("Type 'delete' to confirm: ").strip() != "delete":
+        print("Nothing deleted.")
+        return
+
+    # The Storage API deletes many files in one call.
+    for i in range(0, len(remote), 100):
+        http(f"{SUPABASE_URL}/storage/v1/object/{BUCKET}", key,
+             {"prefixes": remote[i:i + 100]}, method="DELETE")
+    for p in local:
+        dest = trash_dir / p.relative_to(sketches_dir)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        p.replace(dest)
+    print(f"Deleted {len(remote)} bucket files; moved {len(local)} local files to trash.")
+    if local:
+        print(f"  To undo the local part, move the files in {trash_dir} back into {sketches_dir}.")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Back up Sketch Collector data from Supabase.")
     parser.add_argument("--out", default="backup", help="backup folder (default: ./backup)")
+    parser.add_argument("--delete-orphans", action="store_true",
+                        help="after backing up, delete PNGs (in the bucket and the local "
+                             "backup) that have no row in the table; asks first")
     args = parser.parse_args()
 
     key = os.environ.get("SUPABASE_SECRET_KEY") or getpass.getpass(
@@ -194,13 +253,16 @@ def main():
     print("Fetching the drawings table…")
     rows = fetch_rows(key)
     print("Listing the sketches bucket…")
-    bucket_paths = list_bucket(key)
+    bucket = list_bucket(key)
 
-    missing, orphans = find_mismatches(rows, bucket_paths)
+    missing, orphans = find_mismatches(rows, set(bucket))
     write_metadata(rows, out)
     print("Downloading new PNGs…")
     new_images = download_images([r for r in rows if r["image_path"] not in missing], key, out)
     print_summary(rows, new_images, missing, orphans, out)
+
+    if args.delete_orphans:
+        delete_orphans(orphans, bucket, rows, key, out)
 
 
 if __name__ == "__main__":
