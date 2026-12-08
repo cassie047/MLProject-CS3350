@@ -60,8 +60,15 @@ function saveState() {
 // or null if the input can't be turned into a valid id.
 // ---------------------------------------------------------------------
 function normalizeArtistId(raw) {
-  // TODO(human)
-  return null;
+  if (typeof raw !== "string") return null;
+  const id = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 24)
+    .replace(/_+$/g, "");
+  return /^[a-z0-9_]{2,24}$/.test(id) ? id : null;
 }
 
 
