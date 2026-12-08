@@ -1,14 +1,14 @@
 # Project Rules & Context
 
 ## Overview
-- Mobile-friendly web sketch collector hosted on GitHub Pages, backed by Supabase (Storage bucket + Postgres table), paired with a Google Colab PyTorch machine learning project for an Intro to Machine Learning final project.
+- Mobile-friendly web sketch collector hosted on Cloudflare (static assets from `docs/`, live at `https://sketch-collector.cassieurry.workers.dev`; GitHub Pages was dropped because the account-wide `cassieurry.me` custom domain hijacks project URLs — never change that domain's settings), backed by Supabase (Storage bucket + Postgres table), paired with a Google Colab PyTorch machine learning project for an Intro to Machine Learning final project.
 - Primary expected input: finger on a phone browser (also supports desktop/pointer input).
 - **Scope for Claude:** build only the web app and Supabase setup (data collection). The student writes the PyTorch / Colab half themselves — do not write notebook or model code.
 - Collection target: ~300–500 sketches from ~20+ different people.
 
 ## Folder Layout
 ```
-docs/                 # GitHub Pages root (Settings → Pages → main branch, /docs folder)
+docs/                 # Cloudflare static-assets directory (no build command; auto-deploys on push to main)
   index.html
   styles.css
   app.js

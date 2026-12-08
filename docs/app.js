@@ -8,7 +8,7 @@ const SUPABASE_URL = 'https://koojhbsgfywwmghqvanw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_OhIGzkMFimFPx4MrAbtaeQ_TLA9gjuO';
 // Use 0.x while testing; bump to 1.0.0 when real collection starts so
 // test rows are easy to filter out later.
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '1.0.0';
 
 const BUCKET = 'sketches';
 const EXPORT_SIZE = 256;
@@ -91,6 +91,7 @@ function setStatus(message, kind = '') {
 function showScreen(name) {
   for (const s of ['welcome', 'draw', 'done']) $(`screen-${s}`).hidden = s !== name;
   $('progress').hidden = name !== 'draw';
+  $('progress-bar').hidden = name !== 'draw';
   if (name === 'draw') resizeCanvas();
 }
 
@@ -300,6 +301,7 @@ function startPrompt() {
   const cls = CLASSES[state.index];
   $('prompt-text').textContent = cls.prompt;
   $('progress').textContent = `Round ${state.round} · ${state.index + 1} of ${CLASSES.length}`;
+  $('progress-fill').style.width = `${(state.index / CLASSES.length) * 100}%`;
   $('artist-name').textContent = state.artistId;
   setTool('pen');
   showScreen('draw');

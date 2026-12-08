@@ -1,25 +1,36 @@
 :root {
-  --bg: #f6f5f2;
+  --bg-top: #fff6f9;
+  --bg-bottom: #ffe3ee;
   --surface: #ffffff;
-  --text: #1d1d1f;
-  --muted: #6b6b70;
-  --border: #d9d8d3;
-  --accent: #2f6fde;
+  --text: #3a1d2b;
+  --muted: #8a6677;
+  --border: #f6cfdd;
+  --accent: #c92f6f;          /* 5:1 contrast with white text */
+  --accent-hover: #b02660;
+  --accent-soft: #ffe4ee;
   --accent-text: #ffffff;
+  --track: #f8d6e3;
+  --shadow: 0 8px 24px rgba(201, 47, 111, 0.12);
   --error: #c0392b;
-  --ok: #1e8e3e;
+  --ok: #1e8e5a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #151516;
-    --surface: #232325;
-    --text: #f2f2f3;
-    --muted: #a0a0a6;
-    --border: #3a3a3d;
-    --accent: #5b8ef0;
-    --error: #ff6b5b;
-    --ok: #4cc26a;
+    --bg-top: #1d1118;
+    --bg-bottom: #2a1520;
+    --surface: #2c1a24;
+    --text: #fbeef4;
+    --muted: #c9a3b5;
+    --border: #4a2a3a;
+    --accent: #f27aae;
+    --accent-hover: #f592bd;
+    --accent-soft: #452335;
+    --accent-text: #2a0f1c;
+    --track: #4a2a3a;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --error: #ff7b6b;
+    --ok: #5fd19a;
   }
 }
 
@@ -28,9 +39,10 @@
 html, body { margin: 0; }
 
 body {
-  background: var(--bg);
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom)) fixed;
   color: var(--text);
-  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.45 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -38,58 +50,104 @@ body {
   max-width: 560px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
+/* ---------- Header ---------- */
 .app-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 
-h1 { font-size: 1.15rem; margin: 0; }
-h2 { font-size: 1.4rem; margin: 0; }
+h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+
+h2 { margin: 0; font-size: 1.4rem; }
 
 .progress {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.screen { display: flex; flex-direction: column; gap: 12px; }
+.progress-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.progress-bar[hidden] { display: none; }
+
+.progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+/* ---------- Cards ---------- */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
 .screen[hidden] { display: none; }
 
 .lead { margin: 0; }
-label { font-weight: 600; }
+label { font-weight: 700; }
 .hint { margin: 0; color: var(--muted); font-size: 0.9rem; }
-.fine-print { margin: 8px 0 0; color: var(--muted); font-size: 0.8rem; }
+.fine-print { margin: 4px 0 0; color: var(--muted); font-size: 0.8rem; }
 
 input[type="text"] {
   font: inherit;
   font-size: 16px;            /* 16px+ stops iOS from zooming into the field */
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: 12px 14px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
   background: var(--surface);
   color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
 }
+input[type="text"]:focus { border-color: var(--accent); }
 
+/* ---------- Drawing ---------- */
 .prompt {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   font-weight: 700;
   text-align: center;
+}
+
+#prompt-text {
+  color: var(--accent);
+  font-weight: 800;
 }
 
 /* Square drawing area that fits on a phone screen without scrolling. */
 .canvas-wrap {
   align-self: center;
-  width: min(100%, calc(100dvh - 300px));
+  width: min(100%, calc(100dvh - 340px));
   min-width: 240px;
   aspect-ratio: 1;
 }
@@ -99,8 +157,8 @@ canvas {
   width: 100%;
   height: 100%;
   background: #ffffff;        /* always white, even in dark mode */
-  border: 2px solid var(--border);
-  border-radius: 12px;
+  border: 2px dashed var(--border);
+  border-radius: 16px;
   touch-action: none;         /* finger drags draw instead of scrolling */
   user-select: none;
   -webkit-user-select: none;
@@ -114,29 +172,42 @@ canvas {
   gap: 8px;
 }
 
+/* ---------- Buttons ---------- */
 .btn {
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   min-height: 48px;
   padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
   touch-action: manipulation; /* no double-tap zoom on buttons */
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
 }
+
+.btn:active:not(:disabled) { transform: scale(0.97); }
 
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
+  box-shadow: 0 4px 12px rgba(201, 47, 111, 0.25);
 }
 
 .btn.tool.active {
+  background: var(--accent-soft);
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--accent);
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
 }
 
 .btn:disabled { opacity: 0.5; cursor: default; }
@@ -144,20 +215,24 @@ canvas {
 
 .link-btn {
   align-self: center;
-  padding: 8px;
+  padding: 6px;
   border: none;
   background: none;
   color: var(--muted);
   font: inherit;
   font-size: 0.9rem;
   text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
+/* ---------- Status line ---------- */
 .status {
   min-height: 1.5em;
   margin: 0;
   text-align: center;
+  font-weight: 600;
   color: var(--muted);
 }
 .status.error { color: var(--error); }
