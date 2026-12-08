@@ -14,6 +14,9 @@ docs/                 # Cloudflare static-assets directory (no build command; au
   app.js
 supabase/
   schema.sql          # run once in the Supabase SQL Editor
+scripts/
+  backup.py           # stdlib-only backup: table → CSV/JSON, bucket → PNGs (needs SUPABASE_SECRET_KEY)
+backup/               # backup output; gitignored (contains friends' drawings)
 ```
 
 ## Exact Sketch Classes (`class_label`)

@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Sketch Collector backups (friends' drawings + nicknames; keep out of the public repo)
+backup/
