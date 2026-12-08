@@ -101,6 +101,9 @@ create policy "drawings: insert own"
 -- Table privileges. Newer Supabase projects don't grant these by default,
 -- so the policy above does nothing without an explicit INSERT grant.
 grant insert on public.drawings to authenticated;
+-- The backup script (scripts/backup.py) reads with the secret key, which
+-- acts as service_role. It bypasses RLS but still needs the table grant.
+grant select on public.drawings to service_role;
 
 -- Belt and braces: no SELECT/UPDATE/DELETE policies exist, but also
 -- remove the table privileges so these can never be granted by accident.
