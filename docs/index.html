@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sketch Collector</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <h1>Sketch Collector</h1>
+      <p id="progress" class="progress" hidden></p>
+    </header>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <!-- 1. Welcome / nickname -->
+    <section id="screen-welcome" class="screen">
+      <p class="lead">
+        Help train a machine learning model! You'll be asked to draw 10 simple
+        things. Quick doodles are perfect, so don't worry about making them pretty.
+      </p>
+      <label for="artist-input">Your nickname</label>
+      <input id="artist-input" type="text" autocomplete="nickname" autocapitalize="off"
+             autocorrect="off" spellcheck="false" maxlength="40" placeholder="e.g. aunt_jo">
+      <p class="hint">Use the same nickname every time, on every device. Please don't use your full name.</p>
+      <button id="start-btn" class="btn primary" type="button">Start drawing</button>
+      <p class="fine-print">
+        Your drawings and nickname are stored for a university Intro to Machine
+        Learning class project. Nothing else about you is collected.
+      </p>
+    </section>
+
+    <!-- 2. Drawing -->
+    <section id="screen-draw" class="screen" hidden>
+      <p class="prompt">Draw <span id="prompt-text">a key</span></p>
+      <div class="canvas-wrap">
+        <canvas id="canvas" aria-label="Drawing area"></canvas>
+      </div>
+      <div class="toolbar">
+        <button id="pen-btn" class="btn tool active" type="button" aria-pressed="true">Pen</button>
+        <button id="eraser-btn" class="btn tool" type="button" aria-pressed="false">Eraser</button>
+        <button id="clear-btn" class="btn tool" type="button">Clear</button>
+      </div>
+      <button id="submit-btn" class="btn primary" type="button">Submit</button>
+      <button id="change-name-btn" class="link-btn" type="button">
+        Not <span id="artist-name"></span>? Change nickname
+      </button>
+    </section>
+
+    <!-- 3. Round finished -->
+    <section id="screen-done" class="screen" hidden>
+      <h2 id="done-title">Round complete!</h2>
+      <p id="done-text"></p>
+      <button id="again-btn" class="btn primary" type="button">Draw another round</button>
+      <button id="finish-btn" class="btn" type="button">I'm done</button>
+    </section>
+  </main>
+</body>
+</html>

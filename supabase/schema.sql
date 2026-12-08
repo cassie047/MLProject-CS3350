@@ -98,6 +98,10 @@ create policy "drawings: insert own"
   to authenticated            -- anonymous users have the `authenticated` role
   with check (true);          -- user_id is forced by the trigger above
 
+-- Table privileges. Newer Supabase projects don't grant these by default,
+-- so the policy above does nothing without an explicit INSERT grant.
+grant insert on public.drawings to authenticated;
+
 -- Belt and braces: no SELECT/UPDATE/DELETE policies exist, but also
 -- remove the table privileges so these can never be granted by accident.
 revoke update, delete, truncate on public.drawings from anon, authenticated;

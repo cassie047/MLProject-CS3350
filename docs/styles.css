@@ -1,0 +1,164 @@
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6b6b70;
+  --border: #d9d8d3;
+  --accent: #2f6fde;
+  --accent-text: #ffffff;
+  --error: #c0392b;
+  --ok: #1e8e3e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151516;
+    --surface: #232325;
+    --text: #f2f2f3;
+    --muted: #a0a0a6;
+    --border: #3a3a3d;
+    --accent: #5b8ef0;
+    --error: #ff6b5b;
+    --ok: #4cc26a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.app {
+  max-width: 560px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+h1 { font-size: 1.15rem; margin: 0; }
+h2 { font-size: 1.4rem; margin: 0; }
+
+.progress {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen { display: flex; flex-direction: column; gap: 12px; }
+.screen[hidden] { display: none; }
+
+.lead { margin: 0; }
+label { font-weight: 600; }
+.hint { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.fine-print { margin: 8px 0 0; color: var(--muted); font-size: 0.8rem; }
+
+input[type="text"] {
+  font: inherit;
+  font-size: 16px;            /* 16px+ stops iOS from zooming into the field */
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.prompt {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Square drawing area that fits on a phone screen without scrolling. */
+.canvas-wrap {
+  align-self: center;
+  width: min(100%, calc(100dvh - 300px));
+  min-width: 240px;
+  aspect-ratio: 1;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;        /* always white, even in dark mode */
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  touch-action: none;         /* finger drags draw instead of scrolling */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.btn {
+  font: inherit;
+  font-weight: 600;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom on buttons */
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn.tool.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn[hidden] { display: none; }
+
+.link-btn {
+  align-self: center;
+  padding: 8px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+}
+.status.error { color: var(--error); }
+.status.ok { color: var(--ok); }
