@@ -12,6 +12,12 @@ Usage:
   python3 scripts/backup.py
   python3 scripts/backup.py --out /path/to/backup
 
+  python3 scripts/backup.py --anonymize        # offline: build a shareable zip
+
+--anonymize needs no key and no network. It reads the existing backup and
+writes <out>/sketches_anon.zip with nicknames replaced by artist_01, artist_02…
+and user_id / created_at removed, ready to hand in with the notebook.
+
 If SUPABASE_SECRET_KEY is not set, the script asks for it (input is hidden).
 Uses only the Python standard library (Python 3.9+), so nothing to install.
 """
@@ -22,6 +28,7 @@ import getpass
 import json
 import os
 import sys
+import zipfile
 import urllib.error
 import urllib.request
 from collections import Counter
@@ -236,13 +243,75 @@ def delete_orphans(orphans, bucket, rows, key, out):
         print(f"  To undo the local part, move the files in {trash_dir} back into {sketches_dir}.")
 
 
+# ---------------------------------------------------------------------
+# Anonymized export (only with --anonymize; works offline)
+# ---------------------------------------------------------------------
+ANON_COLUMNS = ["id", "artist_id", "class_label", "image_path", "app_version"]
+
+
+def make_artist_map(rows):
+    """Decide the anonymous name for every artist.
+
+    rows: real drawings (dicts with 'artist_id', 'user_id', 'created_at'),
+          oldest first.
+    Returns a dict that maps artist_key(row) -> anonymous name like 'artist_01'.
+    """
+    rows = sorted(rows, key=lambda r: r["created_at"])
+    artist_map = {}
+    for i, row in enumerate(rows):
+        key = artist_key(row)
+        if key not in artist_map:
+            artist_map[key] = f"artist_{len(artist_map) + 1:02d}"
+    return artist_map
+
+
+def artist_key(row):
+    """What counts as 'one artist' when building the map. Must match the
+    keys make_artist_map returns."""
+    return row["artist_id"]
+
+
+def write_anonymized_zip(out):
+    with open(out / "drawings.csv", newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if not r["app_version"].startswith("0.")]
+    rows = [r for r in rows if (out / "sketches" / r["image_path"]).exists()]
+    if not rows:
+        sys.exit(f"No backed-up drawings found in {out}. Run the normal backup first.")
+
+    names = make_artist_map(rows)
+    zip_path = out / "sketches_anon.zip"
+    anon_rows = []
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for r in rows:
+            artist = names[artist_key(r)]
+            new_path = f"{r['class_label']}/{artist}_{r['id']}.png"
+            z.write(out / "sketches" / r["image_path"], f"sketches/{new_path}")
+            anon_rows.append({"id": r["id"], "artist_id": artist,
+                              "class_label": r["class_label"],
+                              "image_path": new_path, "app_version": r["app_version"]})
+        lines = [",".join(ANON_COLUMNS)]
+        lines += [",".join(row[c] for c in ANON_COLUMNS) for row in anon_rows]
+        z.writestr("drawings.csv", "\n".join(lines) + "\n")
+
+    print(f"Wrote {zip_path.resolve()}")
+    print(f"  {len(anon_rows)} drawings from {len(set(names.values()))} artists "
+          f"({zip_path.stat().st_size / 1e6:.1f} MB)")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Back up Sketch Collector data from Supabase.")
     parser.add_argument("--out", default="backup", help="backup folder (default: ./backup)")
     parser.add_argument("--delete-orphans", action="store_true",
                         help="after backing up, delete PNGs (in the bucket and the local "
                              "backup) that have no row in the table; asks first")
+    parser.add_argument("--anonymize", action="store_true",
+                        help="offline: write <out>/sketches_anon.zip from the existing "
+                             "backup with artist names replaced and user_id removed")
     args = parser.parse_args()
+
+    if args.anonymize:
+        write_anonymized_zip(Path(args.out))
+        return
 
     key = os.environ.get("SUPABASE_SECRET_KEY") or getpass.getpass(
         "Supabase secret key (input hidden): ").strip()
